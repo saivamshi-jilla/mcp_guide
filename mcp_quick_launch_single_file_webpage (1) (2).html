@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>MCP Quick Launch</title>
+  <style>
+    body{font-family:Inter,system-ui,Arial;margin:24px;background:#0f172a;color:#e6eef8}
+    .card{background:#0b1220;padding:18px;border-radius:12px;box-shadow:0 6px 20px rgba(2,6,23,.6);max-width:1000px;margin:12px auto}
+    h1{font-size:20px;margin:0 0 8px}
+    p{margin:6px 0;color:#bcd2ee}
+    .links{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+    .btn{background:#0ea5b4;padding:8px 12px;border-radius:8px;color:#021024;text-decoration:none;font-weight:600}
+    .small{font-size:13px;color:#9fb6d8}
+    .cheat{background:linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:10px;border-radius:8px;margin-top:8px}
+    .openall{background:#7c3aed}
+    .portfolio{margin-top:14px}
+    .item{background:#071325;border-radius:8px;padding:10px;margin-top:8px}
+    label{display:block;margin-top:8px;font-size:13px;color:#9fb6d8}
+    input,textarea,select{width:100%;padding:8px;border-radius:6px;border:1px solid rgba(255,255,255,0.04);background:#071b2b;color:#e6eef8}
+    .row{display:flex;gap:10px}
+    .row > *{flex:1}
+    .controls{display:flex;gap:8px;margin-top:8px}
+    .ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:#bcd2ee;padding:6px 10px;border-radius:8px}
+    .danger{background:#ef4444;color:white}
+    .success{background:#10b981;color:white}
+    .muted{color:#94a3b8}
+    .topgrid{display:flex;justify-content:space-between;align-items:center;gap:12px}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="topgrid">
+      <div>
+        <h1>MCP Quick Launch</h1>
+        <p class="small">One-click access to 4 free MCP resources + a lightweight portfolio to add study items quickly.</p>
+      </div>
+      <div>
+        <button class="btn" id="exportBtn">Export JSON</button>
+      </div>
+    </div>
+
+    <div class="links">
+      <a class="btn" id="yt" href="https://www.youtube.com/playlist?list=PLXBVh4y1Y6E3sxwqRH-BE0_UaUJhfVgao" target="_blank">YouTube: MCP Tutorials (Playlist)</a>
+      <a class="btn" id="hf" href="https://huggingface.co/learn/mcp-course/en/unit0/introduction" target="_blank">Hugging Face: MCP Course</a>
+      <a class="btn" id="spec" href="https://modelcontextprotocol.io/specification/2025-03-26" target="_blank">Official MCP Spec / Docs</a>
+      <a class="btn" id="ms" href="https://github.com/microsoft/mcp-for-beginners" target="_blank">Microsoft: mcp-for-beginners (GitHub)</a>
+      <button class="btn openall" id="openAll">Open All</button>
+    </div>
+
+    <div class="cheat">
+      <strong>Quick usage:</strong>
+      <p class="small">Click resources to open. Use the portfolio form below to add study items one-by-one. Items save to your browser (localStorage).</p>
+    </div>
+
+    <div class="portfolio">
+      <h2 style="margin:8px 0">Add study / portfolio item</h2>
+      <div class="item">
+        <label>Title</label>
+        <input id="title" placeholder="e.g., MCP: Build server example" />
+        <label>URL (optional)</label>
+        <input id="url" placeholder="https://github.com/... or https://..." />
+        <div class="row">
+          <div>
+            <label>Category</label>
+            <select id="category">
+              <option>Course</option>
+              <option>Video</option>
+              <option>Repo</option>
+              <option>Notes</option>
+              <option>Project</option>
+            </select>
+          </div>
+          <div>
+            <label>Progress</label>
+            <select id="progress">
+              <option>Not started</option>
+              <option>In progress</option>
+              <option>Completed</option>
+            </select>
+          </div>
+        </div>
+        <label>Short notes (why/save tip)</label>
+        <textarea id="notes" rows="3" placeholder="What to do, small checklist"></textarea>
+        <div class="controls">
+          <button class="btn success" id="addBtn">Add item</button>
+          <button class="ghost" id="clearForm">Clear</button>
+        </div>
+      </div>
+
+      <h2 style="margin:8px 0">Your study list</h2>
+      <div id="list" class="muted">No items yet. Add something above.</div>
+
+      <div style="margin-top:10px;display:flex;gap:8px">
+        <button class="ghost" id="importBtn">Import JSON</button>
+        <button class="ghost danger" id="clearAll">Clear all items</button>
+      </div>
+
+      <p class="small" style="margin-top:12px">Tip: this saves in your browser. To keep across devices, export JSON and save to Google Drive or GitHub Gist.</p>
+    </div>
+
+  </div>
+
+  <script>
+    const key = 'mcp_portfolio_items_v1';
+    const listEl = document.getElementById('list');
+    const title = document.getElementById('title');
+    const url = document.getElementById('url');
+    const notes = document.getElementById('notes');
+    const category = document.getElementById('category');
+    const progress = document.getElementById('progress');
+
+    function load(){
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : [];
+    }
+    function save(items){
+      localStorage.setItem(key, JSON.stringify(items));
+      render();
+    }
+    function render(){
+      const items = load();
+      if(!items.length){
+        listEl.innerHTML = '<div class="muted">No items yet. Add something above.</div>';
+        return;
+      }
+      listEl.innerHTML = '';
+      items.forEach((it, idx)=>{
+        const el = document.createElement('div');
+        el.className = 'item';
+        el.innerHTML = `
+          <div style=\"display:flex;justify-content:space-between;align-items:center;gap:8px\">
+            <div>
+              <strong>${escapeHtml(it.title)}</strong> <span class=\"small muted\">(${escapeHtml(it.category)})</span><br/>
+              <a href=\"${escapeAttr(it.url)}\" target=\"_blank\" class=\"small\">${escapeHtml(it.url || '')}</a>
+            </div>
+            <div style=\"text-align:right\">
+              <div class=\"small muted\">${escapeHtml(it.progress)}</div>
+              <div style=\"margin-top:6px\">
+                <button class=\"ghost\" onclick=\"editItem(${idx})\">Edit</button>
+                <button class=\"ghost danger\" onclick=\"deleteItem(${idx})\">Delete</button>
+              </div>
+            </div>
+          </div>
+          <div class=\"small\" style=\"margin-top:8px\">${escapeHtml(it.notes || '')}</div>
+        `;
+        listEl.appendChild(el);
+      });
+    }
+
+    function addItem(){
+      if(!title.value.trim()) return alert('Add a title');
+      const items = load();
+      items.push({title: title.value.trim(), url: url.value.trim(), notes: notes.value.trim(), category: category.value, progress: progress.value, created: new Date().toISOString()});
+      save(items);
+      title.value=''; url.value=''; notes.value=''; category.value='Course'; progress.value='Not started';
+    }
+    function deleteItem(i){
+      if(!confirm('Delete this item?')) return;
+      const items = load(); items.splice(i,1); save(items);
+    }
+    function editItem(i){
+      const items = load(); const it = items[i];
+      title.value = it.title; url.value = it.url; notes.value = it.notes; category.value = it.category; progress.value = it.progress;
+      // when user clicks Add it will append — to update instead: replace and re-save
+      // We'll change add button to "Update"
+      const addBtn = document.getElementById('addBtn');
+      addBtn.textContent = 'Update item';
+      addBtn.onclick = ()=>{ items[i] = {title: title.value.trim(), url: url.value.trim(), notes: notes.value.trim(), category: category.value, progress: progress.value, created: it.created, updated: new Date().toISOString()}; save(items); addBtn.textContent='Add item'; addBtn.onclick=addItem; title.value=''; url.value=''; notes.value=''; };
+    }
+
+    function clearAll(){ if(!confirm('Clear ALL saved items?')) return; localStorage.removeItem(key); render(); }
+
+    function exportJSON(){ const items = load(); const blob = new Blob([JSON.stringify(items,null,2)],{type:'application/json'}); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href=url; a.download='mcp_portfolio.json'; a.click(); URL.revokeObjectURL(url); }
+    function importJSON(){ const inp = document.createElement('input'); inp.type='file'; inp.accept='application/json'; inp.onchange = e=>{ const f = e.target.files[0]; const reader = new FileReader(); reader.onload = ev=>{ try{ const data = JSON.parse(ev.target.result); if(Array.isArray(data)){ localStorage.setItem(key, JSON.stringify(data)); render(); alert('Imported!'); } else alert('Invalid file'); } catch(err){ alert('Error parsing file'); } }; reader.readAsText(f); }; inp.click(); }
+
+    function escapeHtml(s){ if(!s) return '';
+      return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;');
+    }
+    function escapeAttr(s){ return s ? s.replace(/\"/g,'%22') : '' }
+
+    document.getElementById('addBtn').onclick = addItem;
+    document.getElementById('clearForm').onclick = ()=>{ title.value=''; url.value=''; notes.value=''; category.value='Course'; progress.value='Not started'; };
+    document.getElementById('openAll').onclick = ()=>{ const urls = ['https://www.youtube.com/playlist?list=PLXBVh4y1Y6E3sxwqRH-BE0_UaUJhfVgao','https://huggingface.co/learn/mcp-course/en/unit0/introduction','https://modelcontextprotocol.io/specification/2025-03-26','https://github.com/microsoft/mcp-for-beginners']; urls.forEach(u=>window.open(u,'_blank')); };
+    document.getElementById('clearAll').onclick = clearAll;
+    document.getElementById('exportBtn').onclick = exportJSON;
+    document.getElementById('importBtn').onclick = importJSON;
+
+    render();
+  </script>
+</body>
+</html>
